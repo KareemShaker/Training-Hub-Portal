@@ -84,7 +84,7 @@ async function loadAttendees(courseId?: number) {
 router.get(
   "/courses/:courseId/attendees",
   requirePortalAuth,
-  requirePortalRole("instructor", "hr"),
+  requirePortalRole("instructor"),
   async (request, response): Promise<void> => {
     const params = ListCourseAttendeesParams.safeParse(request.params);
     if (!params.success) {
@@ -112,7 +112,7 @@ router.get(
 router.put(
   "/sessions/:sessionId/attendance",
   requirePortalAuth,
-  requirePortalRole("instructor", "hr"),
+  requirePortalRole("instructor"),
   async (request, response): Promise<void> => {
     const params = MarkAttendanceParams.safeParse(request.params);
     const body = MarkAttendanceBody.safeParse(request.body);

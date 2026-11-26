@@ -184,6 +184,7 @@ async function saveCourse(
 router.get(
   "/courses",
   requirePortalAuth,
+  requirePortalRole("employee"),
   async (request, response): Promise<void> => {
     const actor = getPortalActor(request)!;
     const parsed = ListCoursesQueryParams.safeParse(request.query);
@@ -209,7 +210,7 @@ router.get(
 router.post(
   "/courses",
   requirePortalAuth,
-  requirePortalRole("instructor", "hr"),
+  requirePortalRole("instructor"),
   async (request, response): Promise<void> => {
     const actor = getPortalActor(request)!;
     const parsed = CreateCourseBody.safeParse(request.body);
@@ -241,6 +242,7 @@ router.post(
 router.get(
   "/courses/:courseId",
   requirePortalAuth,
+  requirePortalRole("employee"),
   async (request, response): Promise<void> => {
     const parsed = GetCourseParams.safeParse(request.params);
     if (!parsed.success) {
@@ -260,7 +262,7 @@ router.get(
 router.patch(
   "/courses/:courseId",
   requirePortalAuth,
-  requirePortalRole("instructor", "hr"),
+  requirePortalRole("instructor"),
   async (request, response): Promise<void> => {
     const params = UpdateCourseParams.safeParse(request.params);
     const patch = UpdateCourseBody.safeParse(request.body);
@@ -385,7 +387,7 @@ router.patch(
 router.get(
   "/instructor/courses",
   requirePortalAuth,
-  requirePortalRole("instructor", "hr"),
+  requirePortalRole("instructor"),
   async (request, response): Promise<void> => {
     const actor = getPortalActor(request)!;
     const { rows } = await pool.query<{ id: number }>(
@@ -408,6 +410,7 @@ router.get(
 router.get(
   "/dashboard",
   requirePortalAuth,
+  requirePortalRole("employee"),
   async (request, response): Promise<void> => {
     const actor = getPortalActor(request)!;
     const courses = await listCoursesFor(actor.id);

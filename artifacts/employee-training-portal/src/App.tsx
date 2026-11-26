@@ -29,6 +29,7 @@ type Notice = { tone: 'success' | 'error' | 'info'; message: string } | null;
 const dateLabel = (date: string) => new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(date));
 const timeLabel = (date: string) => new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(new Date(date));
 const initials = (name = '') => name.split(/\s+/).map((n) => n[0]).slice(0, 2).join('').toUpperCase();
+const homePathForRole = (role: Role) => role === 'hr' ? '/hr' : role === 'instructor' ? '/instructor' : '/dashboard';
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 
 function NoticeBar({ notice, clear }: { notice: Notice; clear: () => void }) {
@@ -64,15 +65,16 @@ function AppShell({ user, children, notice, clearNotice, onLogout }: { user: Por
   const [menuOpen, setMenuOpen] = useState(false);
   const health = useHealthCheck({ query: { queryKey: getHealthCheckQueryKey() } });
   const links = [
-    { href: '/dashboard', label: 'Overview', icon: LayoutDashboard, roles: ['employee', 'instructor', 'hr'] },
-    { href: '/courses', label: 'Course catalog', icon: BookOpen, roles: ['employee', 'instructor', 'hr'] },
-    { href: '/my-courses', label: 'My learning', icon: GraduationCap, roles: ['employee', 'instructor', 'hr'] },
-    { href: '/instructor', label: 'Instructor studio', icon: CalendarDays, roles: ['instructor', 'hr'] },
+    { href: '/dashboard', label: 'Overview', icon: LayoutDashboard, roles: ['employee'] },
+    { href: '/courses', label: 'Course catalog', icon: BookOpen, roles: ['employee'] },
+    { href: '/my-courses', label: 'My learning', icon: GraduationCap, roles: ['employee'] },
+    { href: '/instructor', label: 'Instructor studio', icon: CalendarDays, roles: ['instructor'] },
     { href: '/hr', label: 'People & reports', icon: Users, roles: ['hr'] },
   ].filter((item) => item.roles.includes(user.role));
+  const homePath = homePathForRole(user.role);
   return <div className="app-frame">
     <aside className={`sidebar ${menuOpen ? 'mobile-open' : ''}`}>
-      <Link href="/dashboard" className="brand-lockup" onClick={() => setMenuOpen(false)}><span className="brand-mark"><GraduationCap size={20} /></span><span><b>Northstar</b><small>LEARNING PORTAL</small></span></Link>
+      <Link href={homePath} className="brand-lockup" onClick={() => setMenuOpen(false)}><span className="brand-mark"><GraduationCap size={20} /></span><span><b>Northstar</b><small>LEARNING PORTAL</small></span></Link>
       <div className="workspace-label">WORKSPACE</div>
       <nav className="side-nav">{links.map(({ href, label, icon: Icon }) => <Link key={href} href={href} onClick={() => setMenuOpen(false)} className={`nav-link ${location === href ? 'selected' : ''}`}><Icon size={18} /><span>{label}</span>{href === '/my-courses' && <span className="nav-dot" />}</Link>)}</nav>
       <div className="sidebar-bottom"><div className="help-card"><span className="help-icon"><CircleHelp size={17} /></span><strong>Need a hand?</strong><span>Visit the learning support desk</span><a href="mailto:learning-support@northstar.example">Get support <ArrowRight size={13} /></a></div><button className="profile-row" aria-label="Sign out" title="Sign out" onClick={onLogout}><span className="avatar">{initials(user.name)}</span><span className="profile-copy"><b>{user.name}</b><small>{user.role === 'hr' ? 'People operations' : user.department}</small></span><LogOut size={16} /></button></div>
@@ -92,7 +94,7 @@ function Auth({ onNotice }: { onNotice: (notice: Notice) => void }) {
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget).entries());
-    const success = (result: { user: PortalUser }) => { cache.setQueryData(getGetCurrentUserQueryKey(), result); onNotice({ tone: 'success', message: `Welcome ${result.user.name.split(' ')[0]}. You’re signed in.` }); setLocation('/dashboard'); };
+    const success = (result: { user: PortalUser }) => { cache.setQueryData(getGetCurrentUserQueryKey(), result); onNotice({ tone: 'success', message: `Welcome ${result.user.name.split(' ')[0]}. You’re signed in.` }); setLocation(homePathForRole(result.user.role)); };
     if (mode === 'login') login.mutate({ data: { companyEmail: String(values.companyEmail), password: String(values.password) } }, { onSuccess: success, onError: (e) => onNotice({ tone: 'error', message: errorText(e) }) });
     else {
       if (String(values.password).length < 12) { onNotice({ tone: 'error', message: 'Use a password with at least 12 characters.' }); return; }
@@ -262,6 +264,12 @@ function HR({ showNotice }: { showNotice: (notice: Notice) => void }) {
   return <><PageHeading eyebrow="PEOPLE OPERATIONS" title="People & reports" description="Understand participation and keep portal access aligned to each role." /><div className="hr-metrics">{report.data && <><Metric label="Learners tracked" value={new Set(report.data.map((r) => r.employeeId)).size} icon={<Users size={18} />} /><Metric label="Course records" value={report.data.length} icon={<BookOpen size={18} />} /><Metric label="Completions" value={report.data.filter((r) => r.completed).length} icon={<CheckCircle2 size={18} />} tone="green" /><Metric label="Below 75% attendance" value={report.data.filter((r) => !r.completed && r.attendancePercent < 75).length} icon={<Activity size={18} />} tone="amber" /></>}</div><div className="tabs-line"><button className={tab === 'people' ? 'active' : ''} onClick={() => setTab('people')}><Users size={16} /> People & roles</button><button className={tab === 'attendance' ? 'active' : ''} onClick={() => setTab('attendance')}><Activity size={16} /> Attendance report</button></div>{tab === 'people' ? <section className="surface-card data-panel"><div className="table-toolbar"><div><h3>Portal users</h3><p>Manage access by assigning a portal role.</p></div><label className="search-field compact"><Search size={16} /><input aria-label="Search people" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search people" /></label></div><QueryState loading={users.isLoading} error={users.error} retry={() => users.refetch()}>{filtered.length ? <div className="table-scroll"><table><thead><tr><th>EMPLOYEE</th><th>DEPARTMENT</th><th>EMPLOYEE ID</th><th>ROLE</th></tr></thead><tbody>{filtered.map((person) => <tr key={person.id}><td><div className="person-cell"><span className="avatar mini-avatar">{initials(person.name)}</span><span><b>{person.name}</b><small>{person.companyEmail}</small></span></div></td><td>{person.department}</td><td className="mono">{person.employeeId}</td><td><select className="role-select" aria-label={`Role for ${person.name}`} disabled={changeRole.isPending} value={person.role} onChange={(e) => setRole(person, e.target.value as Role)}><option value="employee">Employee</option><option value="instructor">Instructor</option><option value="hr">HR</option></select></td></tr>)}</tbody></table></div> : <Empty title="No people found" text="Try another name, email, or department." />}</QueryState></section> : <section className="surface-card data-panel"><div className="table-toolbar"><div><h3>Attendance & completion</h3><p>Per-course learner participation. Completion is determined by the portal.</p></div><span className="report-note"><ShieldCheck size={15} /> HR view</span></div><QueryState loading={report.isLoading} error={report.error} retry={() => report.refetch()}>{report.data?.length ? <div className="table-scroll"><table><thead><tr><th>EMPLOYEE</th><th>COURSE</th><th>DEPARTMENT</th><th>ATTENDANCE</th><th>COMPLETION</th><th>SESSIONS</th></tr></thead><tbody>{report.data.map((entry) => <tr key={`${entry.employeeId}-${entry.courseId}`}><td><div className="person-cell"><span className="avatar mini-avatar">{initials(entry.employeeName)}</span><span><b>{entry.employeeName}</b><small>{entry.companyEmail}</small></span></div></td><td>{entry.courseName}</td><td>{entry.department}</td><td><div className="table-progress"><span className={entry.attendancePercent < 75 ? 'low' : ''} style={{ width: `${Math.max(0, Math.min(100, entry.attendancePercent))}%` }} /><b className={entry.attendancePercent < 75 ? 'below-threshold' : ''}>{entry.attendancePercent}%</b></div></td><td><Tag tone={entry.completed ? 'green' : entry.attendancePercent < 75 ? 'rose' : 'amber'}>{entry.completed ? 'Complete' : entry.attendancePercent < 75 ? 'Below threshold' : 'In progress'}</Tag></td><td>{entry.attendance.filter((a) => a.present).length} / {entry.attendance.length}</td></tr>)}</tbody></table></div> : <Empty title="No attendance records yet" text="Once employees attend sessions, participation will be reported here." />}</QueryState></section>}</>;
 }
 
+function RoleHome({ user, showNotice }: { user: PortalUser; showNotice: (notice: Notice) => void }) {
+  if (user.role === 'instructor') return <Instructor showNotice={showNotice} />;
+  if (user.role === 'hr') return <HR showNotice={showNotice} />;
+  return <Dashboard user={user} showNotice={showNotice} />;
+}
+
 function Portal() {
   const userQuery = useGetCurrentUser({ query: { queryKey: getGetCurrentUserQueryKey(), retry: false } });
   const logout = useLogoutUser();
@@ -273,10 +281,18 @@ function Portal() {
   if (userQuery.isLoading) return <div className="auth-loading"><span className="brand-mark"><GraduationCap size={20} /></span><div className="skeleton loading-bar" /><div className="skeleton loading-bar short" /></div>;
   if (userQuery.isError || !currentUser) return <div className="auth-shell"><NoticeBar notice={notice} clear={() => setNotice(null)} /><Auth onNotice={showNotice} /></div>;
   return <AppShell user={currentUser} notice={notice} clearNotice={() => setNotice(null)} onLogout={() => logout.mutate(undefined, { onSuccess: () => { cache.setQueryData(getGetCurrentUserQueryKey(), undefined); cache.clear(); setLocation('/'); }, onError: (e) => showNotice({ tone: 'error', message: errorText(e) }) })}>
-    <Switch><Route path="/" component={() => <Dashboard user={currentUser} showNotice={showNotice} />} /><Route path="/dashboard" component={() => <Dashboard user={currentUser} showNotice={showNotice} />} /><Route path="/courses" component={() => <Courses showNotice={showNotice} />} /><Route path="/my-courses" component={() => <MyCourses showNotice={showNotice} />} /><Route path="/instructor" component={() => currentUser.role === 'instructor' || currentUser.role === 'hr' ? <Instructor showNotice={showNotice} /> : <AccessDenied />} /><Route path="/hr" component={() => currentUser.role === 'hr' ? <HR showNotice={showNotice} /> : <AccessDenied />} /><Route component={NotFound} /></Switch>
+    <Switch>
+      <Route path="/" component={() => <RoleHome user={currentUser} showNotice={showNotice} />} />
+      <Route path="/dashboard" component={() => currentUser.role === 'employee' ? <Dashboard user={currentUser} showNotice={showNotice} /> : <AccessDenied role={currentUser.role} />} />
+      <Route path="/courses" component={() => currentUser.role === 'employee' ? <Courses showNotice={showNotice} /> : <AccessDenied role={currentUser.role} />} />
+      <Route path="/my-courses" component={() => currentUser.role === 'employee' ? <MyCourses showNotice={showNotice} /> : <AccessDenied role={currentUser.role} />} />
+      <Route path="/instructor" component={() => currentUser.role === 'instructor' ? <Instructor showNotice={showNotice} /> : <AccessDenied role={currentUser.role} />} />
+      <Route path="/hr" component={() => currentUser.role === 'hr' ? <HR showNotice={showNotice} /> : <AccessDenied role={currentUser.role} />} />
+      <Route component={NotFound} />
+    </Switch>
   </AppShell>;
 }
-function AccessDenied() { return <div className="empty-state"><div className="empty-icon"><ShieldCheck size={22} /></div><h3>This area is role restricted</h3><p>Your current portal role doesn’t include access to this workspace.</p><Link className="btn outline" href="/dashboard">Return to overview</Link></div>; }
+function AccessDenied({ role }: { role: Role }) { return <div className="empty-state"><div className="empty-icon"><ShieldCheck size={22} /></div><h3>This area is role restricted</h3><p>Your current portal role doesn’t include access to this workspace.</p><Link className="btn outline" href={homePathForRole(role)}>Return to your workspace</Link></div>; }
 function RoutedErrorBoundary({ children }: { children: React.ReactNode }) { const [location] = useLocation(); return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>; }
 function App() { return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><RoutedErrorBoundary><Portal /></RoutedErrorBoundary></WouterRouter><Toaster /></TooltipProvider></QueryClientProvider>; }
 export default App;
