@@ -1019,7 +1019,7 @@ export const getListInstructorCoursesUrl = () => {
 }
 
 /**
- * @summary List courses managed by the instructor
+ * @summary List all courses available to an instructor with management permissions
  */
 export const listInstructorCourses = async ( options?: Parameters<typeof customFetch>[1]): Promise<Course[]> => {
 
@@ -1090,7 +1090,7 @@ export function useListInstructorCourses<TData = Awaited<ReturnType<typeof listI
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary List courses managed by the instructor
+ * @summary List all courses available to an instructor with management permissions
  */
 
 export function useListInstructorCourses<TData = Awaited<ReturnType<typeof listInstructorCourses>>, TError = ErrorType<unknown>>(

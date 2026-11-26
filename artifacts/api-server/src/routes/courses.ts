@@ -390,18 +390,23 @@ router.get(
   requirePortalRole("instructor"),
   async (request, response): Promise<void> => {
     const actor = getPortalActor(request)!;
-    const { rows } = await pool.query<{ id: number }>(
-      actor.role === "hr"
-        ? "SELECT id FROM courses ORDER BY created_at DESC"
-        : "SELECT id FROM courses WHERE created_by_id = $1 ORDER BY created_at DESC",
-      actor.role === "hr" ? [] : [actor.id],
+    const { rows } = await pool.query<{
+      id: number;
+      createdById: number | null;
+    }>(
+      `SELECT id, created_by_id AS "createdById"
+         FROM courses
+        ORDER BY created_at DESC, id DESC`,
     );
     const courses = await Promise.all(
-      rows.map((row) => getCourse(row.id, actor.id)),
+      rows.map(async (row) => {
+        const course = await getCourse(row.id, actor.id);
+        return course ? { ...course, canManage: row.createdById === actor.id } : null;
+      }),
     );
     response.json(
       ListInstructorCoursesResponse.parse(
-        courses.filter((course): course is Course => course !== null),
+        courses.filter((course) => course !== null),
       ),
     );
   },

@@ -196,10 +196,10 @@ paths:
     get:
       operationId: listInstructorCourses
       tags: [courses]
-      summary: List courses managed by the instructor
+      summary: List all courses available to an instructor with management permissions
       responses:
         "200":
-          description: Instructor's courses
+          description: Courses and whether this instructor can manage each course
           content:
             application/json:
               schema:
@@ -516,6 +516,9 @@ components:
         enrolledCount: { type: integer }
         waitlistCount: { type: integer }
         openSeats: { type: integer }
+        canManage:
+          type: boolean
+          description: Whether the current instructor created and can manage this course
         enrollmentStatus:
           type: ["string", "null"]
           enum: [enrolled, waitlisted, completed, null]

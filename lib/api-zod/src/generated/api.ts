@@ -129,6 +129,7 @@ export const GetDashboardSummaryResponse = zod.object({
   "enrolledCount": zod.int(),
   "waitlistCount": zod.int(),
   "openSeats": zod.int(),
+  "canManage": zod.boolean().optional().describe('Whether the current instructor created and can manage this course'),
   "enrollmentStatus": zod.union([zod.literal('enrolled'),zod.literal('waitlisted'),zod.literal('completed'),zod.literal(null)]).nullable()
 })),
   "recentNotifications": zod.array(zod.object({
@@ -177,6 +178,7 @@ export const ListCoursesResponseItem = zod.object({
   "enrolledCount": zod.int(),
   "waitlistCount": zod.int(),
   "openSeats": zod.int(),
+  "canManage": zod.boolean().optional().describe('Whether the current instructor created and can manage this course'),
   "enrollmentStatus": zod.union([zod.literal('enrolled'),zod.literal('waitlisted'),zod.literal('completed'),zod.literal(null)]).nullable()
 })
 export const ListCoursesResponse = zod.array(ListCoursesResponseItem)
@@ -234,6 +236,7 @@ export const CreateCourseResponse = zod.object({
   "enrolledCount": zod.int(),
   "waitlistCount": zod.int(),
   "openSeats": zod.int(),
+  "canManage": zod.boolean().optional().describe('Whether the current instructor created and can manage this course'),
   "enrollmentStatus": zod.union([zod.literal('enrolled'),zod.literal('waitlisted'),zod.literal('completed'),zod.literal(null)]).nullable()
 })
 
@@ -270,6 +273,7 @@ export const GetCourseResponse = zod.object({
   "enrolledCount": zod.int(),
   "waitlistCount": zod.int(),
   "openSeats": zod.int(),
+  "canManage": zod.boolean().optional().describe('Whether the current instructor created and can manage this course'),
   "enrollmentStatus": zod.union([zod.literal('enrolled'),zod.literal('waitlisted'),zod.literal('completed'),zod.literal(null)]).nullable()
 })
 
@@ -330,12 +334,13 @@ export const UpdateCourseResponse = zod.object({
   "enrolledCount": zod.int(),
   "waitlistCount": zod.int(),
   "openSeats": zod.int(),
+  "canManage": zod.boolean().optional().describe('Whether the current instructor created and can manage this course'),
   "enrollmentStatus": zod.union([zod.literal('enrolled'),zod.literal('waitlisted'),zod.literal('completed'),zod.literal(null)]).nullable()
 })
 
 
 /**
- * @summary List courses managed by the instructor
+ * @summary List all courses available to an instructor with management permissions
  */
 export const ListInstructorCoursesResponseItem = zod.object({
   "id": zod.int(),
@@ -362,6 +367,7 @@ export const ListInstructorCoursesResponseItem = zod.object({
   "enrolledCount": zod.int(),
   "waitlistCount": zod.int(),
   "openSeats": zod.int(),
+  "canManage": zod.boolean().optional().describe('Whether the current instructor created and can manage this course'),
   "enrollmentStatus": zod.union([zod.literal('enrolled'),zod.literal('waitlisted'),zod.literal('completed'),zod.literal(null)]).nullable()
 })
 export const ListInstructorCoursesResponse = zod.array(ListInstructorCoursesResponseItem)

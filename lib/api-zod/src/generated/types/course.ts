@@ -30,6 +30,8 @@ export interface Course {
   enrolledCount: number;
   waitlistCount: number;
   openSeats: number;
+  /** Whether the current instructor created and can manage this course */
+  canManage?: boolean;
   /** @nullable */
   enrollmentStatus: CourseEnrollmentStatus;
 }

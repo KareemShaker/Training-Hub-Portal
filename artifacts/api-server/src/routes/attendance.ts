@@ -91,17 +91,12 @@ router.get(
       response.status(400).json({ error: params.error.message });
       return;
     }
-    const actor = getPortalActor(request)!;
-    const { rows } = await pool.query<{ createdById: number | null }>(
-      "SELECT created_by_id AS \"createdById\" FROM courses WHERE id = $1",
+    const { rows } = await pool.query<{ id: number }>(
+      "SELECT id FROM courses WHERE id = $1",
       [params.data.courseId],
     );
     if (!rows[0]) {
       response.status(404).json({ error: "Course not found." });
-      return;
-    }
-    if (actor.role !== "hr" && rows[0].createdById !== actor.id) {
-      response.status(403).json({ error: "You can only view your own course rosters." });
       return;
     }
     const attendees = await loadAttendees(params.data.courseId);
