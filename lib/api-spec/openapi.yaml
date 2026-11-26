@@ -3,13 +3,25 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: API for the Employee Training & Course Attendance Portal
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Portal registration and sessions
+  - name: courses
+    description: Course discovery and scheduling
+  - name: enrollment
+    description: Enrollment, waitlists, and calendars
+  - name: attendance
+    description: Instructor attendance tracking and HR reporting
+  - name: users
+    description: HR user and role management
+  - name: notifications
+    description: Portal notification center
 paths:
   /healthz:
     get:
@@ -24,6 +36,354 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Register a portal account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationInput"
+      responses:
+        "201":
+          description: Portal account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentUser"
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: Sign in to the portal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentUser"
+  /auth/logout:
+    post:
+      operationId: logoutUser
+      tags: [auth]
+      summary: End the current portal session
+      responses:
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get the signed-in portal user
+      responses:
+        "200":
+          description: Current account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentUser"
+  /dashboard:
+    get:
+      operationId: getDashboardSummary
+      tags: [courses]
+      summary: Get a role-specific dashboard summary
+      responses:
+        "200":
+          description: Summary for the signed-in user's role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+  /courses:
+    get:
+      operationId: listCourses
+      tags: [courses]
+      summary: List and filter the course catalog
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: deliveryMode
+          in: query
+          schema:
+            $ref: "#/components/schemas/DeliveryMode"
+        - name: department
+          in: query
+          schema:
+            type: string
+        - name: availability
+          in: query
+          schema:
+            type: string
+            enum: [open, waitlist, all]
+      responses:
+        "200":
+          description: Matching courses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Course"
+    post:
+      operationId: createCourse
+      tags: [courses]
+      summary: Create and schedule a course
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourseInput"
+      responses:
+        "201":
+          description: Course created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+  /courses/{courseId}:
+    parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      operationId: getCourse
+      tags: [courses]
+      summary: Get course details and prerequisite status
+      responses:
+        "200":
+          description: Course details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+    patch:
+      operationId: updateCourse
+      tags: [courses]
+      summary: Update an instructor's course
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourseUpdate"
+      responses:
+        "200":
+          description: Course updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+  /instructor/courses:
+    get:
+      operationId: listInstructorCourses
+      tags: [courses]
+      summary: List courses managed by the instructor
+      responses:
+        "200":
+          description: Instructor's courses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Course"
+  /courses/{courseId}/enroll:
+    parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      operationId: enrollInCourse
+      tags: [enrollment]
+      summary: Enroll or join the course waitlist
+      responses:
+        "201":
+          description: Enrollment or waitlist placement created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Enrollment"
+  /courses/{courseId}/withdraw:
+    parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      operationId: withdrawFromCourse
+      tags: [enrollment]
+      summary: Withdraw and promote the next waitlisted employee
+      responses:
+        "200":
+          description: Withdrawal completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+  /my/enrollments:
+    get:
+      operationId: listMyEnrollments
+      tags: [enrollment]
+      summary: List the employee's enrollments and progress
+      responses:
+        "200":
+          description: Enrollments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Enrollment"
+  /courses/{courseId}/calendar.ics:
+    parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      operationId: getCourseCalendar
+      tags: [enrollment]
+      summary: Download the course's scheduled sessions as an ICS file
+      responses:
+        "200":
+          description: iCalendar file
+          content:
+            text/calendar:
+              schema:
+                type: string
+  /courses/{courseId}/attendees:
+    parameters:
+      - name: courseId
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      operationId: listCourseAttendees
+      tags: [attendance]
+      summary: List enrolled employees and attendance
+      responses:
+        "200":
+          description: Attendees
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Attendee"
+  /sessions/{sessionId}/attendance:
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: integer
+    put:
+      operationId: markAttendance
+      tags: [attendance]
+      summary: Mark one employee present or absent for a session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttendanceInput"
+      responses:
+        "200":
+          description: Attendance saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+  /hr/users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List portal users for HR
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PortalUser"
+  /hr/users/{userId}/role:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      operationId: updateUserRole
+      tags: [users]
+      summary: Assign an employee, instructor, or HR role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleUpdateInput"
+      responses:
+        "200":
+          description: Role updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalUser"
+  /hr/attendance:
+    get:
+      operationId: getHrAttendanceReport
+      tags: [attendance]
+      summary: Review course completion and attendance rates
+      responses:
+        "200":
+          description: Attendance report
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Attendee"
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: List simulated in-app confirmation notices
+      responses:
+        "200":
+          description: In-app notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +393,210 @@ components:
           type: string
       required:
         - status
+    Role:
+      type: string
+      enum: [employee, instructor, hr]
+    DeliveryMode:
+      type: string
+      enum: [in_person, virtual]
+    RegistrationInput:
+      type: object
+      required: [name, companyEmail, employeeId, department, password]
+      properties:
+        name: { type: string, minLength: 1 }
+        companyEmail: { type: string, format: email }
+        employeeId: { type: string, minLength: 1 }
+        department: { type: string, minLength: 1 }
+        password: { type: string, minLength: 12, maxLength: 128 }
+    LoginInput:
+      type: object
+      required: [companyEmail, password]
+      properties:
+        companyEmail: { type: string, format: email }
+        password: { type: string, minLength: 1, maxLength: 128 }
+    PortalUser:
+      type: object
+      required: [id, name, companyEmail, employeeId, department, role]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        companyEmail: { type: string }
+        employeeId: { type: string }
+        department: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+    CurrentUser:
+      type: object
+      required: [user]
+      properties:
+        user: { $ref: "#/components/schemas/PortalUser" }
+    RoleUpdateInput:
+      type: object
+      required: [role]
+      properties:
+        role: { $ref: "#/components/schemas/Role" }
+    CourseSessionInput:
+      type: object
+      required: [startsAt, endsAt]
+      properties:
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    CourseSession:
+      type: object
+      required: [id, startsAt, endsAt]
+      properties:
+        id: { type: integer }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    CourseInput:
+      type: object
+      required: [name, description, deliveryMode, maxStudents, durationHours, sessions]
+      properties:
+        name: { type: string, minLength: 1 }
+        description: { type: string }
+        deliveryMode: { $ref: "#/components/schemas/DeliveryMode" }
+        roomName: { type: ["string", "null"] }
+        roomCapacity: { type: ["integer", "null"], minimum: 1 }
+        meetingLink: { type: ["string", "null"], format: uri }
+        maxStudents: { type: integer, minimum: 1 }
+        durationHours: { type: number, exclusiveMinimum: 0 }
+        prerequisiteCourseIds:
+          type: array
+          items: { type: integer }
+        sessions:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/CourseSessionInput" }
+    CourseUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        description: { type: string }
+        deliveryMode: { $ref: "#/components/schemas/DeliveryMode" }
+        roomName: { type: ["string", "null"] }
+        roomCapacity: { type: ["integer", "null"], minimum: 1 }
+        meetingLink: { type: ["string", "null"], format: uri }
+        maxStudents: { type: integer, minimum: 1 }
+        durationHours: { type: number, exclusiveMinimum: 0 }
+        prerequisiteCourseIds:
+          type: array
+          items: { type: integer }
+        sessions:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/CourseSessionInput" }
+    Prerequisite:
+      type: object
+      required: [id, name, completed]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        completed: { type: boolean }
+    Course:
+      type: object
+      required:
+        [id, name, description, deliveryMode, roomName, roomCapacity, meetingLink, maxStudents, durationHours, instructor, sessions, prerequisites, prerequisitesMet, enrolledCount, waitlistCount, openSeats, enrollmentStatus]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        deliveryMode: { $ref: "#/components/schemas/DeliveryMode" }
+        roomName: { type: ["string", "null"] }
+        roomCapacity: { type: ["integer", "null"] }
+        meetingLink: { type: ["string", "null"] }
+        maxStudents: { type: integer }
+        durationHours: { type: number }
+        instructor: { type: string }
+        sessions:
+          type: array
+          items: { $ref: "#/components/schemas/CourseSession" }
+        prerequisites:
+          type: array
+          items: { $ref: "#/components/schemas/Prerequisite" }
+        prerequisitesMet: { type: boolean }
+        enrolledCount: { type: integer }
+        waitlistCount: { type: integer }
+        openSeats: { type: integer }
+        enrollmentStatus:
+          type: ["string", "null"]
+          enum: [enrolled, waitlisted, completed, null]
+    Enrollment:
+      type: object
+      required: [id, courseId, courseName, status, createdAt, sessions, attendancePercent, completed]
+      properties:
+        id: { type: integer }
+        courseId: { type: integer }
+        courseName: { type: string }
+        status:
+          type: string
+          enum: [enrolled, waitlisted, completed]
+        createdAt: { type: string, format: date-time }
+        sessions:
+          type: array
+          items: { $ref: "#/components/schemas/CourseSession" }
+        attendancePercent: { type: number }
+        completed: { type: boolean }
+        notificationMode:
+          type: string
+          enum: [simulated_in_app]
+    AttendanceInput:
+      type: object
+      required: [employeeId, present]
+      properties:
+        employeeId: { type: integer }
+        present: { type: boolean }
+    AttendanceMark:
+      type: object
+      required: [sessionId, startsAt, present]
+      properties:
+        sessionId: { type: integer }
+        startsAt: { type: string, format: date-time }
+        present: { type: boolean }
+    Attendee:
+      type: object
+      required: [employeeId, employeeName, companyEmail, department, courseId, courseName, enrollmentStatus, attendancePercent, completed, attendance]
+      properties:
+        employeeId: { type: integer }
+        employeeName: { type: string }
+        companyEmail: { type: string }
+        department: { type: string }
+        courseId: { type: integer }
+        courseName: { type: string }
+        enrollmentStatus: { type: string, enum: [enrolled, waitlisted, completed] }
+        attendancePercent: { type: number }
+        completed: { type: boolean }
+        attendance:
+          type: array
+          items: { $ref: "#/components/schemas/AttendanceMark" }
+    Notification:
+      type: object
+      required: [id, title, message, createdAt, kind, simulated]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        message: { type: string }
+        createdAt: { type: string, format: date-time }
+        kind:
+          type: string
+          enum: [enrollment_confirmed, waitlist_joined, waitlist_promoted, course_updated]
+        simulated: { type: boolean }
+    DashboardSummary:
+      type: object
+      required: [role, courseCount, enrollmentCount, waitlistCount, completionPercent, upcomingCourses, recentNotifications]
+      properties:
+        role: { $ref: "#/components/schemas/Role" }
+        courseCount: { type: integer }
+        enrollmentCount: { type: integer }
+        waitlistCount: { type: integer }
+        completionPercent: { type: number }
+        upcomingCourses:
+          type: array
+          items: { $ref: "#/components/schemas/Course" }
+        recentNotifications:
+          type: array
+          items: { $ref: "#/components/schemas/Notification" }
+    ActionResult:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
 
