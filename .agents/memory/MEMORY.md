@@ -1,0 +1,1 @@
+- [Training portal policies](training-portal-policies.md) — First signup bootstraps HR; 75% attendance completes courses and unlocks prerequisites.
