@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "fJFappKVru62evCsRdasd"
+uri = "file://docs/employee-training-portal-change-summary.docx"
+type = "word_document"
+title = "Employee Training Portal — Build and Fixes Summary"
+description = "Word document covering the original MVP, role-based fixes, instructor roster access, demo accounts, verification, and current assumptions."
+logical_id = "e2adee97-f9be-4f57-8e8d-39ae4bc0b5e8"
+content_hash = "sha256:c813e407cf42b60e39f520a17fed144827550b71aeaa2653b938bac9486b1646"
+size = 5697
+mtime_ms = 1795679817904
+storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:abaa4e77-101a-4db4-8a59-79a3a0be099c/e2adee97-f9be-4f57-8e8d-39ae4bc0b5e8/e6990db3-c025-4d0a-b0fa-5c9857b9fc15"
+storage_version_token = "1795679836642963"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
