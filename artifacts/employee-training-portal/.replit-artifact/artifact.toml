@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Employee Training & Course Attendance Portal"
+description = "A secure company training portal for employees to discover and enroll in courses, instructors to schedule workshops, and HR to manage role access and attendance."
+version = "1.0.0"
+id = "artifacts/employee-training-portal"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23860
+
+[services.development]
+run = "pnpm --filter @workspace/employee-training-portal run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/employee-training-portal", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/employee-training-portal/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23860"
+BASE_PATH = "/"
